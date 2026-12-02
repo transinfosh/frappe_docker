@@ -93,6 +93,12 @@ jobs:
       IMAGE_NAME: ghcr.io/${{ github.repository_owner }}/tsuite-base
 
     steps:
+      - name: Free hosted runner disk space
+        run: |
+          df -h /
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+          df -h /
+
       - name: Checkout image builder
         uses: actions/checkout@v7
         with:

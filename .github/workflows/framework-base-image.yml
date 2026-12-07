@@ -35,6 +35,11 @@ on:
         required: false
         default: version-16
         type: string
+      image_name:
+        description: "发布镜像名；默认沿用 ghcr.io/<owner>/tsuite-base"
+        required: false
+        default: ""
+        type: string
     secrets:
       REGISTRY_USERNAME:
         description: "Private Registry publishing account"
@@ -78,6 +83,11 @@ on:
         required: true
         default: version-16
         type: string
+      image_name:
+        description: "发布镜像名；默认沿用 ghcr.io/<owner>/tsuite-base"
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: read
@@ -90,7 +100,7 @@ jobs:
     env:
       APPS_JSON_PATH: builder/.github/tmp/framework-apps.json
       BUILDER_DIR: builder
-      IMAGE_NAME: ghcr.io/${{ github.repository_owner }}/tsuite-base
+      IMAGE_NAME: ${{ inputs.image_name || format('ghcr.io/{0}/tsuite-base', github.repository_owner) }}
 
     steps:
       - name: Free hosted runner disk space

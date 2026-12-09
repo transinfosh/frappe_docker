@@ -62,6 +62,7 @@ RUN --mount=type=secret,id=apps_json,target=/opt/frappe/apps.json,uid=1000,gid=1
   uv pip install --python env/bin/python "$@" && \
   env/bin/python -m pip check && \
   rm -f "${HOME}/.gitconfig" && \
+  bench set-config -g socketio_port 9000 && \
   ln -s ../assets sites/assets && \
   for app in ${BUILD_APPS:-${APP_NAME}}; do bench build --app "${app}"; done && \
   rm sites/assets && \

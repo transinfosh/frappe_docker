@@ -51,6 +51,11 @@ on:
         required: false
         default: ""
         type: string
+      verify_helpdesk_studio:
+        description: "Verify the Helpdesk Studio manifest and its build outputs"
+        required: false
+        default: false
+        type: boolean
       site_test_apps:
         description: "需要在临时站点安装的应用，以空格分隔"
         required: false
@@ -280,6 +285,30 @@ jobs:
             test -L /home/frappe/frappe-bench/sites/assets
             test "$(readlink /home/frappe/frappe-bench/sites/assets)" = "/home/frappe/frappe-bench/assets"
             python3 -c "import json; from pathlib import Path; root = Path(\"/home/frappe/frappe-bench/assets\"); assets = json.loads((root / \"assets.json\").read_text()); missing = [path for path in assets.values() if not (root / path.removeprefix(\"/assets/\")).is_file()]; (_ for _ in ()).throw(SystemExit(\"missing built assets:\\n\" + \"\\n\".join(missing))) if missing else None"
+          '
+
+      - name: Verify Helpdesk Studio assets
+        if: ${{ inputs.verify_helpdesk_studio }}
+        run: |
+          docker run --rm --network none --entrypoint python3 "$TEST_IMAGE" -c '
+          import json
+          from pathlib import Path
+
+          build = Path("/home/frappe/frappe-bench/assets/helpdesk/app_builds/helpdesk")
+          manifest = json.loads((build / ".vite/manifest.json").read_text())
+          if not any(
+              Path(key).name == "renderer-helpdesk.js" and chunk.get("isEntry")
+              for key, chunk in manifest.items()
+          ):
+              raise SystemExit("Missing renderer-helpdesk.js entry in Helpdesk Studio manifest")
+
+          for chunk in manifest.values():
+              for import_key in chunk.get("imports", []):
+                  if import_key not in manifest:
+                      raise SystemExit(f"Missing Helpdesk Studio import in manifest: {import_key}")
+              for asset in [chunk["file"], *chunk.get("css", [])]:
+                  if not (build / asset).is_file():
+                      raise SystemExit(f"Missing Helpdesk Studio build output: {asset}")
           '
 
       - name: Smoke test site installation

@@ -64,7 +64,9 @@ RUN --mount=type=secret,id=apps_json,target=/opt/frappe/apps.json,uid=1000,gid=1
   rm -f "${HOME}/.gitconfig" && \
   bench set-config -g socketio_port 9000 && \
   ln -s ../assets sites/assets && \
-  for app in ${BUILD_APPS:-${APP_NAME}}; do bench build --app "${app}"; done && \
+  for app in ${BUILD_APPS:-${APP_NAME}}; do \
+    bench build --app "${app}" || exit $?; \
+  done && \
   rm sites/assets && \
   find apps packages -mindepth 1 -path "*/.git" -prune -exec rm -rf {} + && \
   find apps -mindepth 2 -type d -name __pycache__ -prune -exec rm -rf {} + && \
